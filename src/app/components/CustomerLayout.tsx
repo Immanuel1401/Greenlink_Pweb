@@ -1,115 +1,146 @@
-import { ReactNode, useState } from "react";
-import { useNavigate, useLocation } from "react-router";
-import { motion } from "motion/react";
-import {
-  LayoutDashboard,
-  ShoppingBag,
-  ShoppingCart,
-  User,
-  Search,
-  Leaf,
-  Menu,
-  X,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router"; // Gunakan useLocation untuk cek rute aktif
+import { ShoppingCart, LogOut, User, Search } from "lucide-react";
+import { supabase } from "../data/supabaseClient";
 
 interface CustomerLayoutProps {
-  children: ReactNode;
+  children: React.ReactNode;
 }
 
 export function CustomerLayout({ children }: CustomerLayoutProps) {
-  const navigate = useNavigate();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const navigate = useNavigate();
+  const [cartCount, setCartCount] = useState<number>(0);
 
-  const menuItems = [
-    { icon: <LayoutDashboard size={20} />, label: "Dashboard", path: "/customer/dashboard" },
-    { icon: <ShoppingBag size={20} />, label: "Products", path: "/customer/products" },
-    { icon: <ShoppingCart size={20} />, label: "My Orders", path: "/customer/orders" },
-    { icon: <User size={20} />, label: "Profile", path: "/customer/profile" },
-  ];
+  // 1. DYNAMIC SEARCH BAR: Hanya bernilai true jika user berada di halaman katalog produk
+  const isProductsPage = location.pathname === "/customer/products";
+
+  // 2. REAL-TIME CART BADGE COUNT: Ambil data jumlah item dari localStorage
+  useEffect(() => {
+    const updateCartCount = () => {
+      const savedCart = JSON.parse(localStorage.getItem("greenlink_cart") || "[]");
+      // Pilihan A: Hitung variasi jenis produk unik (e.g., 2 produk berbeda)
+      setCartCount(savedCart.length);
+      
+      // Pilihan B: Jika ingin menghitung total akumulasi kuantitas (e.g., 2 barang A + 1 barang B = 3)
+      // const totalQty = savedCart.reduce((sum: number, item: any) => sum + item.quantity, 0);
+      // setCartCount(totalQty);
+    };
+
+    // Jalankan kalkulasi saat layout pertama kali dimuat
+    updateCartCount();
+
+    // Opsional: Pasang event listener agar badge ter-update instan jika ada perubahan storage
+    window.addEventListener("storage", updateCartCount);
+    return () => window.removeEventListener("storage", updateCartCount);
+  }, [location]); // Terpicu ulang setiap kali rute halaman berpindah
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate("/login");
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Top Navbar */}
-      <nav className="bg-white shadow-sm sticky top-0 z-30">
-        <div className="px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+    <div className="flex min-h-screen bg-[#F9F8F3]">
+      {/* SIDEBAR UTAMA (Kiri) */}
+      <aside className="w-64 bg-white border-r border-gray-100 p-6 flex flex-col justify-between shrink-0 h-screen sticky top-0">
+        <div className="space-y-8">
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/")}>
+            <span className="text-xl font-black text-[#2E7D32] tracking-tight">GreenLink</span>
+          </div>
+          
+          <nav className="space-y-2">
+            {[
+              { name: "Dashboard", path: "/customer/dashboard" },
+              { name: "Products", path: "/customer/products" },
+              { name: "My Orders", path: "/customer/orders" },
+              { name: "Profile", path: "/customer/profile" },
+            ].map((item) => (
               <button
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="p-2 hover:bg-gray-100 rounded-lg"
+                key={item.name}
+                onClick={() => navigate(item.path)}
+                className={`w-full text-left px-4 py-3 rounded-xl font-bold text-sm transition-all ${
+                  location.pathname === item.path
+                    ? "bg-[#DCFCE7] text-[#2E7D32]"
+                    : "text-gray-500 hover:bg-gray-50"
+                }`}
               >
-                {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
+                {item.name}
               </button>
-              <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/")}>
-                <Leaf className="text-[#2E7D32]" size={28} />
-                <span className="text-xl font-bold text-[#2E7D32]">GreenLink</span>
-              </div>
-            </div>
+            ))}
+          </nav>
+        </div>
 
-            <div className="flex-1 max-w-xl mx-8">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+        <button 
+          onClick={handleLogout}
+          className="w-full flex items-center gap-2 px-4 py-3 text-red-500 hover:bg-red-50 rounded-xl font-bold text-sm transition-colors"
+        >
+          <LogOut size={16} />
+          <span>Logout</span>
+        </button>
+      </aside>
+
+      {/* AREA KONTEN UTAMA & TOPBAR (Kanan) */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* GLOBAL TOPBAR HEADER */}
+        <header className="h-20 bg-white border-b border-gray-100 px-8 flex items-center justify-between sticky top-0 z-40 shrink-0">
+          
+          {/* KONDISIONAL SEARCH BAR: Hanya muncul di panel produk */}
+          <div className="w-96 relative">
+            {isProductsPage ? (
+              <>
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                 <input
                   type="text"
-                  placeholder="Search eco products..."
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2E7D32] focus:border-transparent"
+                  placeholder="Search eco products or services..."
+                  // Membaca langsung query string '?search=...' dari URL browser
+                  value={new URLSearchParams(location.search).get("search") || ""}
+                  onChange={(e) => {
+                    const params = new URLSearchParams(location.search);
+                    if (e.target.value) {
+                      params.set("search", e.target.value);
+                    } else {
+                      params.delete("search"); // Hapus parameter jika kolom kosong
+                    }
+                    // Navigasi instan merubah URL tanpa reload halaman penuh
+                    navigate({ search: params.toString() }, { replace: true });
+                  }}
+                  className="w-full pl-12 pr-4 py-2.5 bg-gray-50/80 border border-gray-100 rounded-xl text-sm font-medium focus:outline-none focus:border-[#2E7D32] transition-colors"
                 />
+              </>
+            ) : (
+              <div className="text-sm font-black text-gray-400 uppercase tracking-widest">
+                GreenLink Ecosystem
               </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => navigate("/customer/cart")}
-                className="relative p-2 hover:bg-gray-100 rounded-lg"
-              >
-                <ShoppingCart size={24} />
-                <span className="absolute -top-1 -right-1 bg-[#2E7D32] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                  2
-                </span>
-              </button>
-              <button
-                onClick={() => navigate("/customer/profile")}
-                className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg"
-              >
-                <div className="w-8 h-8 bg-[#A5D6A7] rounded-full flex items-center justify-center">
-                  <User size={20} className="text-[#2E7D32]" />
-                </div>
-              </button>
-            </div>
+            )}
           </div>
-        </div>
-      </nav>
 
-      <div className="flex">
-        {/* Sidebar */}
-        <motion.aside
-          initial={false}
-          animate={{ width: sidebarOpen ? 280 : 0 }}
-          className="bg-white shadow-sm overflow-hidden"
-        >
-          <nav className="p-6">
-            <div className="space-y-2">
-              {menuItems.map((item) => (
-                <button
-                  key={item.path}
-                  onClick={() => navigate(item.path)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                    location.pathname === item.path
-                      ? "bg-[#E8F5E9] text-[#2E7D32] font-medium"
-                      : "text-gray-700 hover:bg-gray-100"
-                  }`}
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </button>
-              ))}
-            </div>
-          </nav>
-        </motion.aside>
+          {/* AKSI SISI KANAN (Keranjang & Profil) */}
+          <div className="flex items-center gap-4">
+            {/* Tombol Keranjang Belanja Ber-Badge Dinamis */}
+            <button 
+              onClick={() => navigate("/customer/cart")}
+              className="p-2.5 text-gray-600 hover:bg-gray-50 rounded-xl relative transition-colors"
+            >
+              <ShoppingCart size={22} />
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-[#2E7D32] text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm animate-pulse">
+                  {cartCount}
+                </span>
+              )}
+            </button>
 
-        {/* Main Content */}
-        <main className="flex-1 p-8">
+            <button 
+              onClick={() => navigate("/customer/profile")}
+              className="p-2.5 bg-gray-50 text-gray-600 border border-gray-100 rounded-xl hover:bg-gray-100 transition-colors"
+            >
+              <User size={18} />
+            </button>
+          </div>
+        </header>
+
+        {/* CONTAINER UTAMA HALAMAN */}
+        <main className="flex-1">
           {children}
         </main>
       </div>

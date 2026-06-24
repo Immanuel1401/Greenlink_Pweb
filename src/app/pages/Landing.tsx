@@ -1,4 +1,5 @@
-import { motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { useNavigate } from "react-router";
 import {
   ShoppingBag,
@@ -6,334 +7,332 @@ import {
   Users,
   ArrowRight,
   Leaf,
-  Shield,
-  TrendingUp,
   Facebook,
   Instagram,
   Twitter,
+  Sparkles,
+  Globe,
+  ArrowUpRight,
+  Loader2
 } from "lucide-react";
 import { Button } from "../components/Button";
 import { ProductCard } from "../components/ProductCard";
-import { products } from "../data/mockData";
+import { supabase } from "../data/supabaseClient";
+
+interface Product {
+  id: string | number;
+  name: string;
+  price: number;
+  description: string;
+  image: string;
+  category: string;
+  stock: number;
+  vendor_id: string;
+  vendor_name: string;
+  approvalStatus: string;
+}
 
 export function Landing() {
   const navigate = useNavigate();
+  const { scrollYProgress } = useScroll();
+  
+  // State data produk riil database
+  const [dbProducts, setDbProducts] = useState<Product[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
+  
+  const y1 = useTransform(scrollYProgress, [0, 1], [0, -200]);
+  const y2 = useTransform(scrollYProgress, [0, 1], [0, 200]);
+
+  // READ: Tarik data produk etalase depan dari database Supabase
+  useEffect(() => {
+    const fetchLandingProducts = async () => {
+      try {
+        setLoadingProducts(true);
+        // Tarik produk yang sudah divalidasi dan disetujui (approved) oleh admin
+        const { data, error } = await supabase
+          .from("products")
+          .select("*")
+          .eq("approval_status", "approved")
+          .order("id", { ascending: false })
+          .limit(4); // Batasi maksimal 4 barang saja untuk halaman depan
+
+        if (error) throw error;
+        if (data) setDbProducts(data as Product[]);
+      } catch (err) {
+        console.error("Gagal memuat produk di etalase landing:", err);
+      } finally {
+        setLoadingProducts(false);
+      }
+    };
+
+    fetchLandingProducts();
+  }, []);
 
   const features = [
     {
       icon: <ShoppingBag size={32} />,
-      title: "Eco Products Marketplace",
-      description:
-        "Browse thousands of sustainable products from verified eco-friendly vendors.",
+      title: "Eco Marketplace",
+      description: "Browse thousands of sustainable products from verified eco-friendly vendors.",
+      color: "bg-emerald-500"
     },
     {
       icon: <Calendar size={32} />,
-      title: "Environmental Service Booking",
-      description:
-        "Book environmental services like waste management and green consulting.",
+      title: "Green Booking",
+      description: "Book environmental services like waste management and green consulting.",
+      color: "bg-blue-500"
     },
     {
       icon: <Users size={32} />,
-      title: "Sustainable Community Support",
-      description:
-        "Join a community committed to making positive environmental impact together.",
-    },
-  ];
-
-  const steps = [
-    { number: "01", title: "Register", description: "Create your free account" },
-    {
-      number: "02",
-      title: "Choose Product/Service",
-      description: "Browse our eco marketplace",
-    },
-    {
-      number: "03",
-      title: "Complete Transaction",
-      description: "Secure payment process",
-    },
-    {
-      number: "04",
-      title: "Support Sustainability",
-      description: "Make environmental impact",
+      title: "Eco Community",
+      description: "Join a community committed to making positive environmental impact together.",
+      color: "bg-teal-500"
     },
   ];
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Navbar */}
-      <nav className="bg-white shadow-sm sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+    <div className="min-h-screen w-full relative overflow-x-hidden bg-[#F9F8F3]">
+      
+      {/* ANIMATED DYNAMIC BACKGROUND */}
+      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <motion.div 
+          style={{ y: y1 }}
+          animate={{ 
+            x: [0, 60, 0],
+            scale: [1, 1.1, 1],
+            rotate: [0, 20, 0]
+          }}
+          transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] md:w-[800px] md:h-[800px] rounded-full blur-[100px] opacity-40 bg-[#52B69A]" 
+        />
+        
+        <motion.div 
+          style={{ y: y2 }}
+          animate={{ 
+            x: [0, -60, 0],
+            scale: [1, 1.15, 1],
+          }}
+          transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute bottom-[5%] left-[-10%] w-[500px] h-[500px] md:w-[700px] md:h-[700px] rounded-full blur-[100px] opacity-30 bg-[#60A5FA]" 
+        />
+      </div>
+
+      {/* FLOATING NAVBAR */}
+      <nav className="fixed top-6 left-1/2 -translate-x-1/2 w-[90%] max-w-7xl z-50">
+        <motion.div 
+          initial={{ y: -100 }}
+          animate={{ y: 0 }}
+          className="bg-white/40 backdrop-blur-xl border border-white/40 shadow-[0_8px_32px_rgba(0,0,0,0.05)] rounded-[2rem] px-8 py-4 flex items-center justify-between"
+        >
+          <div className="flex items-center gap-2 cursor-pointer group" onClick={() => navigate("/")}>
+            <motion.div whileHover={{ rotate: 15 }}>
               <Leaf className="text-[#2E7D32]" size={32} />
-              <span className="text-2xl font-bold text-[#2E7D32]">GreenLink</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <Button variant="outline" onClick={() => navigate("/login")}>
-                Login
-              </Button>
-              <Button variant="primary" onClick={() => navigate("/register")}>
-                Register
-              </Button>
-            </div>
+            </motion.div>
+            <span className="text-2xl font-black text-[#2E7D32] tracking-tighter">GreenLink</span>
           </div>
-        </div>
+          <div className="hidden md:flex items-center gap-1 text-sm font-bold text-gray-700">
+            <Button variant="outline" className="hidden sm:flex border-white/50 bg-white/20 hover:bg-white" onClick={() => navigate("/aboutUs")}>
+              About Us
+            </Button>
+            <Button variant="outline" className="hidden sm:flex border-white/50 bg-white/20 hover:bg-white" onClick={() => navigate("/community")}>
+              Community
+            </Button>
+
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="secondary" className="hidden sm:flex border-white/50 bg-white/20 hover:bg-white" onClick={() => navigate("/login")}>
+              Login
+            </Button>
+            <Button variant="primary" className="bg-[#2E7D32] hover:shadow-[0_0_20px_rgba(46,125,50,0.4)] transition-all" onClick={() => navigate("/register")}>
+              Join Now
+            </Button>
+          </div>
+        </motion.div>
       </nav>
 
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-[#E8F5E9] via-white to-[#F1F8E9] overflow-hidden">
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute top-20 left-20 w-96 h-96 bg-[#2E7D32] rounded-full blur-3xl"></div>
-          <div className="absolute bottom-20 right-20 w-96 h-96 bg-[#A5D6A7] rounded-full blur-3xl"></div>
-        </div>
-        <div className="max-w-7xl mx-auto px-6 py-24 relative">
+      {/* HERO SECTION */}
+      <section className="relative pt-48 pb-32">
+        <div className="max-w-7xl mx-auto px-6 text-center">
           <motion.div
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="inline-flex items-center gap-2 px-5 py-2 bg-white/80 border border-white rounded-full text-[#2E7D32] text-xs font-black tracking-widest uppercase mb-8 shadow-sm"
+          >
+            <Sparkles size={14} className="animate-pulse" />
+            The Future is Circular
+          </motion.div>
+
+          <motion.h1 
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="text-center max-w-4xl mx-auto"
+            className="text-6xl md:text-8xl font-black text-gray-900 mb-8 leading-[0.95] tracking-tighter"
           >
-            <h1 className="text-6xl font-bold text-gray-900 mb-6">
-              Connect for a <span className="text-[#2E7D32]">Greener Future</span>
-            </h1>
-            <p className="text-xl text-gray-600 mb-10">
-              Marketplace for Eco Products & Environmental Services
-            </p>
-            <div className="flex items-center justify-center gap-4">
-              <Button
-                variant="primary"
-                size="lg"
-                onClick={() => navigate("/customer/products")}
-              >
-                Explore Products
-                <ArrowRight className="ml-2" size={20} />
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => navigate("/register")}
-              >
-                Become a Vendor
-              </Button>
-            </div>
-          </motion.div>
+            Connect for a <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#2E7D32] via-[#52B69A] to-[#60A5FA]">
+              Greener Future
+            </span>
+          </motion.h1>
+
+          <motion.p 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-xl md:text-2xl text-gray-500 max-w-2xl mx-auto mb-12 font-medium leading-relaxed"
+          >
+            The most advanced ecosystem for eco-conscious shopping,
+            verified green services, and community impact.
+          </motion.p>
+
+          <div className="flex justify-center">
+            <Button
+              variant="primary"
+              size="lg"
+              className="group flex items-center px-6 py-5 rounded-[2rem] bg-[#2E7D32] text-lg font-bold shadow-2xl shadow-green-200 hover:scale-100 active:scale-95 transition-all"
+              onClick={() => navigate("/login")} // Perbaikan rute absolut tanpa tanda titik
+            >
+              Start Exploring
+              <ArrowRight className="ml-2 group-hover:translate-x-2 transition-transform" />
+            </Button>
+          </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="py-20 bg-white">
+      {/* MEGA FEATURES SECTION */}
+      <section className="py-20 relative">
         <div className="max-w-7xl mx-auto px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Why Choose GreenLink?
-            </h2>
-            <p className="text-gray-600 text-lg">
-              Everything you need for sustainable living in one platform
-            </p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid lg:grid-cols-3 gap-8">
             {features.map((feature, index) => (
               <motion.div
                 key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.2 }}
-                whileHover={{ y: -8 }}
-                className="bg-white p-8 rounded-2xl shadow-md hover:shadow-xl transition-all"
+                whileHover={{ y: -15 }}
+                className="group relative bg-white/40 backdrop-blur-xl p-12 rounded-[3rem] border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.03)] overflow-hidden"
               >
-                <div className="bg-[#E8F5E9] w-16 h-16 rounded-xl flex items-center justify-center text-[#2E7D32] mb-6">
+                <div className={`w-20 h-20 ${feature.color} rounded-3xl flex items-center justify-center text-white mb-8 shadow-2xl transition-transform group-hover:rotate-6`}>
                   {feature.icon}
                 </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-3">
-                  {feature.title}
-                </h3>
-                <p className="text-gray-600">{feature.description}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="py-20 bg-gradient-to-b from-white to-[#F1F8E9]">
-        <div className="max-w-7xl mx-auto px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">How It Works</h2>
-            <p className="text-gray-600 text-lg">
-              Get started with GreenLink in 4 simple steps
-            </p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-4 gap-6">
-            {steps.map((step, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.15 }}
-                className="relative"
-              >
-                <div className="bg-white p-6 rounded-2xl shadow-md text-center">
-                  <div className="text-5xl font-bold text-[#A5D6A7] mb-4">
-                    {step.number}
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    {step.title}
-                  </h3>
-                  <p className="text-gray-600 text-sm">{step.description}</p>
+                <h3 className="text-3xl font-black text-gray-900 mb-4">{feature.title}</h3>
+                <p className="text-gray-500 text-lg leading-relaxed font-medium mb-8">
+                  {feature.description}
+                </p>
+                <div 
+                  onClick={() => navigate("/login")}
+                  className="flex items-center text-[#2E7D32] font-black uppercase text-xs tracking-[0.2em] cursor-pointer hover:gap-4 transition-all"
+                >
+                  Learn More <ArrowRight size={16} className="ml-2" />
                 </div>
-                {index < steps.length - 1 && (
-                  <ArrowRight className="hidden md:block absolute top-1/2 -right-8 text-[#A5D6A7]" />
-                )}
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Featured Products */}
-      <section className="py-20 bg-white">
+      {/* STATISTICS */}
+      <section className="py-24">
         <div className="max-w-7xl mx-auto px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Featured Eco Products
-            </h2>
-            <p className="text-gray-600 text-lg">
-              Discover our most popular sustainable products
-            </p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-4 gap-6">
-            {products.filter((p) => p.approvalStatus === "approved").slice(0, 4).map((product) => (
-              <ProductCard key={product.id} {...product} />
+          <div className="bg-[#2E7D32] rounded-[4rem] p-16 grid md:grid-cols-3 gap-12 text-center text-white relative overflow-hidden shadow-[0_40px_80px_rgba(46,125,50,0.2)]">
+            <Globe className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-5 w-[600px] h-[600px]" />
+            {[
+              { label: "CO2 Reduced", value: "2.4M Tons" },
+              { label: "Happy Shoppers", value: "150k+" },
+              { label: "Verified Vendors", value: "850+" }
+            ].map((stat, i) => (
+              <div key={i} className="relative z-10">
+                <p className="text-6xl font-black mb-2 tracking-tighter">{stat.value}</p>
+                <p className="text-green-100 font-bold uppercase tracking-widest text-xs opacity-80">{stat.label}</p>
+              </div>
             ))}
           </div>
+        </div>
+      </section>
 
-          <div className="text-center mt-12">
+      {/* PRODUCT SHOWCASE (DYNAMICALLY PLUGGED) */}
+      <section className="py-32">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+            <div className="max-w-2xl">
+               <h2 className="text-5xl font-black text-gray-900 mb-6 tracking-tight leading-none">Our Handpicked <br /><span className="text-[#2E7D32]">Eco Selection</span></h2>
+               <p className="text-xl text-gray-500 font-medium leading-relaxed">Discover the best-selling sustainable products that don't compromise on quality or style.</p>
+            </div>
             <Button
               variant="outline"
-              size="lg"
-              onClick={() => navigate("/customer/products")}
+              className="flex items-center gap-3 px-6 py-3 rounded-2xl border-2 border-gray-200 bg-white font-bold hover:border-[#2E7D32] hover:text-[#2E7D32] transition-all"
+              onClick={() => navigate("/login")} // Perbaikan jalur rute halaman utama catalog
             >
-              View All Products
-              <ArrowRight className="ml-2" size={20} />
+              View Full Catalog <ArrowUpRight size={20} />
             </Button>
           </div>
+          
+          {/* Kondisi Loading Produk Database */}
+          {loadingProducts ? (
+            <div className="text-center py-12 flex flex-col items-center justify-center gap-2 text-gray-400">
+              <Loader2 className="animate-spin text-[#2E7D32]" size={32} />
+              <p className="text-xs font-black uppercase tracking-widest">Sinking database products...</p>
+            </div>
+          ) : dbProducts.length > 0 ? (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              {dbProducts.map((product, idx) => (
+                <motion.div 
+                  key={product.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: idx * 0.1 }}
+                >
+                  <ProductCard {...product} />
+                </motion.div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-10 text-gray-400 text-sm font-bold">
+              Belum ada katalog produk ramah lingkungan yang aktif di database saat ini.
+            </div>
+          )}
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-[#2E7D32] to-[#388E3C]">
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-          >
-            <h2 className="text-4xl font-bold text-white mb-6">
-              Join GreenLink and Make Impact Today
-            </h2>
-            <p className="text-xl text-green-100 mb-8">
-              Be part of the sustainable revolution. Start your journey towards a
-              greener future.
-            </p>
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={() => navigate("/register")}
-            >
-              Register Now
-              <ArrowRight className="ml-2" size={20} />
-            </Button>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-gray-900 text-white py-12">
+      {/* SLIM FOOTER */}
+      <footer className="bg-gray-900 text-white pt-16 pb-8 rounded-t-[3rem] md:rounded-t-[5rem]">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div>
+          <div className="flex flex-col md:flex-row justify-between items-start gap-10 mb-12">
+            <div className="max-w-xs">
               <div className="flex items-center gap-2 mb-4">
-                <Leaf size={28} />
-                <span className="text-xl font-bold">GreenLink</span>
+                <Leaf size={28} className="text-[#52B69A]" />
+                <span className="text-xl font-black tracking-tighter text-white">GreenLink</span>
               </div>
-              <p className="text-gray-400 text-sm">
-                Connecting you to a sustainable future through eco-friendly products
-                and services.
+              <p className="text-gray-400 text-[11px] leading-relaxed mb-6 font-medium">
+                The world's leading platform for circular economy. Empowering businesses and consumers to thrive sustainably.
               </p>
+              <div className="flex gap-3">
+                 <Instagram size={18} className="text-gray-400 hover:text-white cursor-pointer" />
+                 <Twitter size={18} className="text-gray-400 hover:text-white cursor-pointer" />
+                 <Facebook size={18} className="text-gray-400 hover:text-white cursor-pointer" />
+              </div>
             </div>
-            <div>
-              <h4 className="font-semibold mb-4">About</h4>
-              <ul className="space-y-2 text-gray-400 text-sm">
-                <li>
-                  <a href="#" className="hover:text-white">
-                    Our Story
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-white">
-                    Team
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-white">
-                    Careers
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Contact</h4>
-              <ul className="space-y-2 text-gray-400 text-sm">
-                <li>support@greenlink.id</li>
-                <li>+62 812-3456-7890</li>
-                <li>Jakarta, Indonesia</li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Terms</h4>
-              <ul className="space-y-2 text-gray-400 text-sm">
-                <li>
-                  <a href="#" className="hover:text-white">
-                    Privacy Policy
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-white">
-                    Terms of Service
-                  </a>
-                </li>
-              </ul>
+
+            <div className="grid grid-cols-2 gap-12 md:gap-24">
+              <div>
+                <h4 className="font-black text-[10px] uppercase tracking-[0.2em] mb-5 text-white opacity-40">Platform</h4>
+                <ul className="space-y-2 text-gray-400 font-bold text-xs">
+                  <li className="cursor-pointer hover:text-white transition-colors" onClick={() => navigate("/aboutUs")}>About Us</li>
+                  <li className="cursor-pointer hover:text-white transition-colors" onClick={() => navigate("/community")}>Community</li>
+
+                </ul>
+              </div>
+              <div>
+                <h4 className="font-black text-[10px] uppercase tracking-[0.2em] mb-5 text-white opacity-40">Legal</h4>
+                <ul className="space-y-2 text-gray-400 font-bold text-xs">
+                  <li className="cursor-pointer hover:text-white transition-colors">Terms of Use</li>
+                  <li className="cursor-pointer hover:text-white transition-colors">Privacy Policy</li>
+                </ul>
+              </div>
             </div>
           </div>
-          <div className="border-t border-gray-800 pt-8 flex items-center justify-between">
-            <p className="text-gray-400 text-sm">
-              © 2026 GreenLink. All rights reserved.
+          
+          <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <p className="text-gray-600 text-[9px] font-black uppercase tracking-[0.2em]">
+              © 2026 GreenLink Ecosystem. All Rights Reserved.
             </p>
-            <div className="flex items-center gap-4">
-              <Facebook size={20} className="text-gray-400 hover:text-white cursor-pointer" />
-              <Instagram size={20} className="text-gray-400 hover:text-white cursor-pointer" />
-              <Twitter size={20} className="text-gray-400 hover:text-white cursor-pointer" />
+            <div className="flex items-center gap-3">
+               <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
+               <p className="text-gray-500 text-[9px] font-black uppercase tracking-widest">System Optimal</p>
             </div>
           </div>
         </div>

@@ -12,6 +12,7 @@ interface InputProps {
   disabled?: boolean;
   required?: boolean;
   name?: string;
+  className?: string;
 }
 
 export function Input({
@@ -25,6 +26,7 @@ export function Input({
   disabled = false,
   required = false,
   name,
+  className,
 }: InputProps) {
   return (
     <div className="w-full">

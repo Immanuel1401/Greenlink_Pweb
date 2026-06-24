@@ -1,230 +1,178 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CustomerLayout } from "../../components/CustomerLayout";
-import { StatusBadge } from "../../components/StatusBadge";
-import { Modal } from "../../components/Modal";
-import { Button } from "../../components/Button";
-import { orders, products } from "../../data/mockData";
+import { supabase } from "../../data/supabaseClient";
+import { Loader2, Receipt, CheckCircle2, Calendar, Hash } from "lucide-react";
 import { motion } from "motion/react";
-import { Eye, Package, Truck, CheckCircle, MapPin, Clock } from "lucide-react";
+
+interface Order {
+  id: string | number;
+  created_at: string;
+  product_name: string;
+  price: number;
+  quantity: number;
+  total_amount: number;
+  status: string;
+  image: string;
+  tracking_number: string; // Tambahkan field tracking_number hasil sinkronisasi database
+}
 
 export function CustomerOrders() {
-  const [selectedOrder, setSelectedOrder] = useState<any>(null);
-  const [showTrackingModal, setShowTrackingModal] = useState(false);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleViewTracking = (order: any) => {
-    setSelectedOrder(order);
-    setShowTrackingModal(true);
+  // READ: Ambil riwayat belanja khusus customer yang sedang login
+  const fetchMyOrders = async () => {
+    try {
+      setLoading(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Ambil seluruh field transaksi termasuk tracking_number riil dari database
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("id, created_at, product_name, price, quantity, total_amount, status, image, tracking_number")
+        .eq("customer_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      if (data) {
+        const formatted = data.map((t: any) => ({
+          id: t.id,
+          created_at: t.created_at,
+          product_name: t.product_name,
+          price: t.price,
+          quantity: t.quantity,
+          total_amount: t.total_amount,
+          status: t.status || "paid",
+          image: t.image || "",
+          tracking_number: t.tracking_number || `GL-${String(t.id).slice(0, 6).toUpperCase()}` // Fallback unik jika kolom kosong
+        }));
+        setOrders(formatted);
+      }
+    } catch (err) {
+      console.error("Gagal memuat pesanan customer:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleCompleteOrder = (orderId: string) => {
-    // In real app, this would update the order status
-    alert(`Order ${orderId} marked as completed!`);
-    setShowTrackingModal(false);
-  };
+  useEffect(() => {
+    fetchMyOrders();
+  }, []);
 
   return (
     <CustomerLayout>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
+      {/* BACKGROUND AREA (Pastel Gradient Aurora) */}
+      <div 
+        className="min-h-screen w-full relative overflow-hidden p-6 md:p-10"
+        style={{ 
+          backgroundColor: "#F9F8F3", 
+          backgroundImage: `linear-gradient(135deg, #E0F2FE 0%, #FFFFFF 50%, #DCFCE7 100%)` 
+        }}
       >
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">My Orders</h1>
-
-        <div className="bg-white rounded-2xl shadow-md overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-600">
-                    Order ID
-                  </th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-600">
-                    Date
-                  </th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-600">
-                    Products
-                  </th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-600">
-                    Total
-                  </th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-600">
-                    Status
-                  </th>
-                  <th className="text-left py-4 px-6 text-sm font-medium text-gray-600">
-                    Action
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.filter((order) => order.customerId === 1).map((order, index) => (
-                  <motion.tr
-                    key={order.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    className="border-t border-gray-100 hover:bg-gray-50"
-                  >
-                    <td className="py-4 px-6 font-medium">{order.id}</td>
-                    <td className="py-4 px-6 text-gray-600">{order.date}</td>
-                    <td className="py-4 px-6">
-                      <div className="text-sm">
-                        {order.products.map((item) => (
-                          <div key={item.productId} className="text-gray-700">
-                            {item.productName} (x{item.quantity})
-                          </div>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="py-4 px-6 font-semibold">
-                      Rp {order.total.toLocaleString()}
-                    </td>
-                    <td className="py-4 px-6">
-                      <StatusBadge status={order.status} />
-                    </td>
-                    <td className="py-4 px-6">
-                      <button 
-                        onClick={() => handleViewTracking(order)}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                      >
-                        <Eye size={20} className="text-gray-600" />
-                      </button>
-                    </td>
-                  </motion.tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Order Tracking Modal */}
-      {selectedOrder && (
-        <Modal
-          isOpen={showTrackingModal}
-          onClose={() => setShowTrackingModal(false)}
-          title={`Order Tracking - ${selectedOrder.id}`}
+        <div className="fixed top-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full blur-[100px] -z-10" style={{ backgroundColor: "#52B69A50" }} />
+        
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="max-w-4xl mx-auto relative z-10"
         >
-          <div className="space-y-6">
-            {/* Order Info */}
-            <div className="bg-gray-50 rounded-lg p-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-gray-500">Order Date</p>
-                  <p className="font-medium text-gray-900">{selectedOrder.date}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Total Amount</p>
-                  <p className="font-medium text-gray-900">
-                    Rp {selectedOrder.total.toLocaleString("id-ID")}
-                  </p>
-                </div>
-                <div className="col-span-2">
-                  <p className="text-sm text-gray-500">Shipping Address</p>
-                  <p className="font-medium text-gray-900">{selectedOrder.shippingAddress}</p>
-                </div>
-                {selectedOrder.trackingNumber && (
-                  <div className="col-span-2">
-                    <p className="text-sm text-gray-500">Tracking Number</p>
-                    <p className="font-medium text-[#2E7D32]">{selectedOrder.trackingNumber}</p>
-                  </div>
-                )}
-              </div>
+          {/* Header */}
+          <div className="flex items-end gap-4 mb-10">
+            <div className="bg-[#2E7D32] p-3 rounded-2xl shadow-lg shadow-green-100">
+              <Receipt className="text-white" size={32} />
             </div>
-
-            {/* Products List */}
             <div>
-              <h3 className="font-semibold text-gray-900 mb-3">Order Items</h3>
-              <div className="space-y-2">
-                {selectedOrder.products.map((item: any) => (
-                  <div key={item.productId} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                    <div>
-                      <p className="font-medium text-gray-900">{item.productName}</p>
-                      <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
-                    </div>
-                    <p className="font-semibold text-gray-900">
-                      Rp {(item.price * item.quantity).toLocaleString("id-ID")}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              <h1 className="text-4xl font-black text-gray-900 tracking-tight">My Orders</h1>
+              <p className="text-gray-500 font-medium">Lacak riwayat nota pesanan produk ramah lingkunganmu</p>
             </div>
-
-            {/* Timeline */}
-            <div>
-              <h3 className="font-semibold text-gray-900 mb-4">Order Timeline</h3>
-              <div className="space-y-4">
-                {selectedOrder.timeline.map((step: any, index: number) => (
-                  <div key={index} className="flex gap-4">
-                    <div className="flex flex-col items-center">
-                      <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                          step.completed
-                            ? "bg-[#2E7D32] text-white"
-                            : "bg-gray-200 text-gray-400"
-                        }`}
-                      >
-                        {step.status === "Order Placed" && <Package size={20} />}
-                        {step.status === "Payment Confirmed" && <CheckCircle size={20} />}
-                        {step.status === "Processing" && <Clock size={20} />}
-                        {step.status === "Shipped" && <Truck size={20} />}
-                        {step.status === "In Transit" && <MapPin size={20} />}
-                        {step.status === "Delivered" && <CheckCircle size={20} />}
-                        {step.status === "Completed" && <CheckCircle size={20} />}
-                      </div>
-                      {index < selectedOrder.timeline.length - 1 && (
-                        <div
-                          className={`w-0.5 h-12 ${
-                            step.completed ? "bg-[#2E7D32]" : "bg-gray-200"
-                          }`}
-                        />
-                      )}
-                    </div>
-                    <div className="flex-1 pb-8">
-                      <p
-                        className={`font-semibold ${
-                          step.completed ? "text-gray-900" : "text-gray-400"
-                        }`}
-                      >
-                        {step.status}
-                      </p>
-                      {step.date && (
-                        <p className="text-sm text-gray-500 mt-1">{step.date}</p>
-                      )}
-                      {!step.completed && index === selectedOrder.timeline.findIndex((s: any) => !s.completed) && (
-                        <p className="text-sm text-[#2E7D32] mt-1">Current Status</p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            {selectedOrder.status === "delivered" && (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                <p className="text-sm text-gray-700 mb-3">
-                  Apakah Anda sudah menerima pesanan ini? Konfirmasi penerimaan untuk menyelesaikan transaksi.
-                </p>
-                <Button
-                  onClick={() => handleCompleteOrder(selectedOrder.id)}
-                  className="w-full"
-                >
-                  <CheckCircle size={18} />
-                  Confirm Receipt & Complete Order
-                </Button>
-              </div>
-            )}
-
-            {selectedOrder.status === "in-transit" && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm text-gray-700">
-                  📦 Pesanan Anda sedang dalam perjalanan. Estimasi tiba dalam 1-2 hari kerja.
-                </p>
-              </div>
-            )}
           </div>
-        </Modal>
-      )}
+
+          {/* LIST PESANAN */}
+          {loading ? (
+            <div className="text-center py-20 text-gray-400 flex flex-col items-center justify-center gap-2">
+              <Loader2 className="animate-spin text-[#2E7D32]" size={40} />
+              <p className="font-medium text-sm">Mengumpulkan arsip nota belanja...</p>
+            </div>
+          ) : orders.length > 0 ? (
+            <div className="space-y-4">
+              {orders.map((order) => (
+                <div 
+                  key={order.id}
+                  className="bg-white/70 backdrop-blur-xl rounded-[2rem] border border-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-[0_15px_40px_rgba(0,0,0,0.01)] transition-all hover:shadow-md"
+                >
+                  {/* Gabungkan Gambar Produk dengan Info Detail Text */}
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 flex-1">
+                    
+                    {/* MINI IMAGE PLACEHOLDER / SINKRONISASI BLANK */}
+                    <div className="w-20 h-20 rounded-2xl overflow-hidden border border-gray-100 bg-gray-50/50 flex-shrink-0 flex items-center justify-center">
+                      {order.image ? (
+                        <img src={order.image} alt={order.product_name} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gray-100 text-[9px] font-black text-gray-300 tracking-wider text-center select-none">
+                          BLANK
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-gray-400 text-xs font-bold">
+                        <div className="flex items-center gap-1">
+                          <Calendar size={13} />
+                          <span>
+                            {new Date(order.created_at).toLocaleDateString("id-ID", {
+                              day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
+                            })}
+                          </span>
+                        </div>
+                        <span className="text-gray-200 hidden sm:inline">•</span>
+                        <div className="flex items-center gap-0.5 text-[#2E7D32] bg-[#DCFCE7]/40 px-2 py-0.5 rounded-md font-black">
+                          <Hash size={12} />
+                          <span>{order.tracking_number}</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <h3 className="font-black text-xl text-gray-900 tracking-tight leading-tight">{order.product_name}</h3>
+                        <p className="text-xs font-bold text-gray-400 mt-0.5">
+                          Harga Satuan: <span className="text-gray-600">Rp {order.price.toLocaleString("id-ID")}</span>
+                        </p>
+                      </div>
+
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 text-gray-600 rounded-xl text-xs font-black">
+                        Total Pembelian: {order.quantity} pcs
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Sisi Kanan: Total Harga & Status Paid */}
+                  <div className="flex flex-row sm:flex-col justify-between sm:items-end sm:text-right border-t sm:border-t-0 pt-4 sm:pt-0 border-gray-100 min-w-[150px]">
+                    <div>
+                      <span className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Bayar</span>
+                      <span className="text-xl font-black text-[#2E7D32]">
+                        Rp {order.total_amount.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+
+                    <div className="mt-2">
+                      <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 text-green-700 border border-green-100 rounded-full text-xs font-black uppercase tracking-wider">
+                        <CheckCircle2 size={12} /> {order.status}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-white/50 backdrop-blur-md border border-dashed border-gray-200 rounded-[2.5rem] text-center py-20 text-gray-400 flex flex-col items-center justify-center">
+              <Receipt size={48} className="text-gray-300 mb-3" />
+              <h3 className="font-black text-xl text-gray-700 tracking-tight">Belum Ada Orders</h3>
+              <p className="text-sm mt-1 max-w-xs font-medium">Kamu belum pernah memesan produk ramah lingkungan apa pun di GreenLink.</p>
+            </div>
+          )}
+        </motion.div>
+      </div>
     </CustomerLayout>
   );
 }

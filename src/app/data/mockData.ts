@@ -1,10 +1,10 @@
 export const products = [
   {
     id: 1,
-    name: "Reusable Bamboo Cutlery Set",
+    name: "Reusable Bag",
     price: 125000,
     category: "Kitchen",
-    image: "https://images.unsplash.com/photo-1607013251379-e6eecfffe234?w=800&q=80",
+    image: "https://i.pinimg.com/736x/d5/2c/12/d52c12b04b1dae8be6971b88a3ce00bd.jpg",
     description: "Eco-friendly bamboo cutlery set perfect for daily use. Includes fork, spoon, knife, and chopsticks in a sustainable cotton pouch.",
     stock: 50,
     rating: 4.8,
@@ -22,7 +22,7 @@ export const products = [
     name: "Organic Cotton Tote Bag",
     price: 85000,
     category: "Fashion",
-    image: "https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=800&q=80",
+    image: "https://i.pinimg.com/736x/fb/8d/74/fb8d745b8b735ff509e5de526539928d.jpg",
     description: "Durable organic cotton tote bag for everyday shopping. Reduce plastic waste with this stylish and sustainable option.",
     stock: 100,
     rating: 4.9,
@@ -40,7 +40,7 @@ export const products = [
     name: "Solar-Powered LED Lantern",
     price: 275000,
     category: "Electronics",
-    image: "https://images.unsplash.com/photo-1541497415393-913e2e1c0ca6?w=800&q=80",
+    image: "https://i.pinimg.com/736x/0d/87/b6/0d87b6ad8ab1cd75a14ec1b4ffc1859b.jpg",
     description: "Portable solar-powered lantern for camping and emergencies. Charge via sunlight and enjoy 12 hours of bright LED light.",
     stock: 30,
     rating: 4.7,
@@ -58,7 +58,7 @@ export const products = [
     name: "Plant-Based Cleaning Spray",
     price: 65000,
     category: "Home Care",
-    image: "https://images.unsplash.com/photo-1583947215259-38e31be8751f?w=800&q=80",
+    image: "https://i.pinimg.com/1200x/c2/75/ce/c275ce1d38937eb6b613a7ed91661f9d.jpg",
     description: "Non-toxic, biodegradable cleaning spray made from plant-based ingredients. Safe for families and the environment.",
     stock: 75,
     rating: 4.6,
@@ -241,4 +241,11 @@ export const salesData = [
   { month: "Apr", sales: 6500000 },
   { month: "May", sales: 8100000 },
   { month: "Jun", sales: 9500000 },
+];
+
+export const users = [
+  { id: 1, nama: "Ahmad Rizki", email: "ahmad@mail.com", password: "123", role: "customer" },
+  { id: 2, nama: "Dedi Setiawan", email: "dedi@mail.com", password: "123", role: "customer" },
+  { id: 3, nama: "Vendor A", email: "vendor@mail.com", password: "123", role: "vendor" },
+  { id: 4, nama: "Admin", email: "admin@mail.com", password: "123", role: "admin" },
 ];

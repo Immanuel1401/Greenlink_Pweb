@@ -17,7 +17,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const navItems = [
     { path: "/admin/dashboard", label: "Dashboard", icon: ShieldCheck },
     { path: "/admin/products", label: "Product Verification", icon: Package },
-    { path: "/admin/profile", label: "Profile", icon: User },
   ];
 
   return (
@@ -25,7 +24,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
+          <div className="flex justify-between items-center h-18">
             <Link to="/admin/dashboard" className="flex items-center gap-2">
               <div className="w-8 h-8 bg-[#2E7D32] rounded-lg flex items-center justify-center">
                 <ShieldCheck className="text-white" size={20} />
@@ -33,10 +32,14 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               <span className="text-xl font-semibold text-gray-900">GreenLink Admin</span>
             </Link>
 
-            <Button variant="secondary" onClick={handleLogout}>
-              <LogOut size={18} className="mr-2" />
-              Logout
-            </Button>
+            <Button 
+            variant="secondary" 
+            onClick={handleLogout}
+            className="flex items-center gap-2"
+          >
+            <LogOut size={18} />
+            Logout
+          </Button>
           </div>
         </div>
       </header>
